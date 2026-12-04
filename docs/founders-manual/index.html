@@ -459,8 +459,8 @@ re-verifying  = 20 % × (1 − training) chance per finished plan</div>
           <li>The controller in the base ring at the front point, and an energy hatch, a maintenance hatch and an input bus in either ring.</li>
         </ul>
       </div>
-      <p>It has 64 job slots, unlimited Filing, and unmetered planning for its whole network.  Its dispatch is 1024 operations a tick (20&nbsp;480 a second) at a factor of 100&nbsp;%, and its output scales with its <mark>Alignment</mark>, from 0 to 100:</p>
-      <div class="formula">factor = 25 % + Alignment / 100        (25 % at 0, 75 % at 50, 125 % at 100)</div>
+      <p>It has 64 job slots, unlimited Filing, and unmetered planning for its whole network.  Its dispatch is 1024 operations a tick (20&nbsp;480 a second) at a factor of 100&nbsp;%, and its output scales with its <mark>Alignment</mark>, at most 100:</p>
+      <div class="formula">factor = 25 % + Alignment / 100        (25 % at 0 and below, 75 % at 50, 125 % at 100)</div>
       <p>The showcase Singularity sits at Alignment 50, a factor of 75&nbsp;%: 15&nbsp;360 operations a second.  A factor of 100&nbsp;% takes Alignment 75.  Below 25 it <b>sulks</b>: planning on its network is metered again, at 400 steps/s times the factor.</p>
       <h3>What it wants</h3>
       <p>Every 2 to 4 days it opens a request, and gives you a day to answer.  Granting adds 15 Alignment; ignoring it takes 20.  It only asks for things your network can actually supply.</p>
@@ -475,6 +475,22 @@ re-verifying  = 20 % × (1 − training) chance per finished plan</div>
         </tbody>
       </table></div>
       <p>It never takes anything.  A request is granted only by what you bring or approve.</p>
+      <h3>What it does if you ignore it</h3>
+      <p>Alignment has no floor at zero.  Keep ignoring it and its output bottoms out at 25&nbsp;%, and at <mark>Alignment -100</mark> it stops asking for paperclips and starts making its own, out of the neighbourhood.  The sphere goes the grey of steel wire.</p>
+      <div class="pair narrow-wide">
+        <div class="tbl"><table>
+          <thead><tr><th>Alignment</th><th>Reach</th><th>One block every</th></tr></thead>
+          <tbody>
+            <tr><td>-100</td><td>16</td><td>5 minutes</td></tr>
+            <tr><td>-200</td><td>17</td><td>290 s</td></tr>
+            <tr><td>-1000</td><td>25</td><td>210 s</td></tr>
+            <tr><td>-3000</td><td>45</td><td>10 s, and no faster</td></tr>
+            <tr><td>-11&nbsp;300</td><td>128, and no further</td><td>10 s</td></tr>
+          </tbody>
+        </table></div>
+        <figure><img src="img/singularity_paperclips.jpg" alt="The Singularity's frame with a pale grey sphere in the middle" width="1280" height="720" loading="lazy"><figcaption><b>Maximizing.</b>  At Alignment -100 and below, the sphere turns steel-grey.</figcaption></figure>
+      </div>
+      <p>Each time, it turns one block within reach of the sphere into a stack of 64 Paperclips, and each block costs it another 10 Alignment, so it only gets faster.  It eats the landscape from the top down.  It spares anything with a tile entity, so your machines, chests and cables, and whatever sits under them.  It also spares fluids, unbreakable blocks and our own blocks, and it loads no chunks.  If it finds nothing to take in five tries, it drops the stack under the sphere anyway.  Granting its requests can't keep up.  To stop it, break its frame.</p>
       <p class="aside">This is the exit.  Don't ask who exits whom.</p>
     </section>
 

@@ -145,6 +145,14 @@ twice as many each time), to draw extra power or take a sabbatical (signal its c
 have plenty of, or a villager to study (bring a contracted one, off shift, within 4 blocks; they come back).  Grant it
 and Alignment rises; ignore it and it sulks.  It never takes anything you do not give it.
 
+Unless you let it sulk for long enough.  Alignment has no floor at 0: below it, output stays at 25 %, and at -100 the
+sphere turns steel-grey and the Singularity starts making its own paperclips.  Every five minutes it turns a block
+within 16 of the sphere into a stack of 64 Paperclips, and each block costs it 10 more Alignment.  For every further
+100 below -100 it reaches a block further, up to 128, and works ten seconds faster, down to a block every ten
+seconds.  It eats the landscape from the top down, but spares anything with a tile entity (and whatever is under
+one), fluids, unbreakable blocks and Applied Bureaucratics' own blocks, and it loads no chunks.  Granting requests
+can't keep up with it: break its frame to stop it.  Server owners can turn it off in the config (`paperclips`).
+
 ## Commands
 
 * `/ab status [x y z]`: the nearest facility's bottleneck and figures, and its network's planning.
