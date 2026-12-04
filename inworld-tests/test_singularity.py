@@ -8,6 +8,8 @@ middle), with a debug energy hatch, a maintenance hatch and an input bus in the 
   Formed:     the structure forms and the controller puts the sphere in the middle of the frame.
   Capacity:   at Alignment 50 it dispatches 1024 x 20 x 0.75 = 15360 ops/s, and the network plans unmetered.
   Looks:      a screenshot of the sphere, for a person to look at (output/singularity.png).
+  Paperclips: at Alignment -100 it turns a block within 16 of the sphere into 64 Paperclips, and loses 10 Alignment
+              (Note [The paperclip phase]); a screenshot of the steel sphere (output/singularity_paperclips.png).
   Broken:     taking out a pylon block unforms it, and the sphere goes.
 """
 
@@ -53,7 +55,8 @@ def frame():
 
 
 def build(client: HarnessClient):
-    client.fill_area(55, YC - 1, 405, 85, YC - 1, 440, "minecraft:stone")
+    # Two layers: a block turned into paperclips leaves a hole, and the clips would fall through one into the void.
+    client.fill_area(55, YC - 2, 405, 85, YC - 1, 440, "minecraft:stone")
     for pos in frame():
         client.set_block(*pos, CASING, 6)
     client.set_gt_machine(*CONTROLLER, SINGULARITY_ID, NORTH)
@@ -109,6 +112,72 @@ def check_looks(client: HarnessClient):
         print(f"[✓] Screenshot saved to {SCREENSHOT}")
 
 
+PAPERCLIPS = re.compile(r"paperclips (?P<blocks>\d+) blocks (?P<dropped>\d+) dropped")
+LAST_CLIP = re.compile(r"last at (-?\d+) (-?\d+) (-?\d+)")
+PAPERCLIP_DAMAGE = 8  # ItemComponent.Kind.PAPERCLIP
+PAPERCLIP_SHOT = SCREENSHOT.with_name("singularity_paperclips.png")
+
+
+def set_alignment(client: HarnessClient, chat: Chat, value: int):
+    chat.skip()
+    client.chat("/ab debug singularity %d %d %d %d" % (*CONTROLLER, value))
+    assert chat.wait_for("Alignment set", 5), "/ab debug singularity did not answer"
+
+
+def paperclips_about(client: HarnessClient) -> int:
+    """Paperclips on the ground nearby and in the player's inventory: the test kit pulls dropped items in."""
+    def clip(item: str, damage) -> bool:
+        return item == "appliedbureaucratics:component" and damage == PAPERCLIP_DAMAGE
+    ground = sum(e.get("count", 0) for e in client.nearby_entities(radius=48) if clip(e.get("item"), e.get("damage")))
+    held = sum(i.get("count", 0) for i in client.player_inventory() if clip(i.get("id"), i.get("damage")))
+    return ground + held
+
+
+def check_paperclips(client: HarnessClient, chat: Chat):
+    """Note [The paperclip phase]: at Alignment -100 it turns a block within 16 of the sphere into 64 Paperclips,
+    and each block costs it 10 Alignment."""
+    print("[*] Paperclips")
+    client.teleport(XC + 0.5, YC + 4, ZC - 14.5)
+    before = paperclips_about(client)
+    s = ""
+    for attempt in range(12):
+        # Each call makes a block due at once; an attempt that finds none drops the clips under the sphere.
+        set_alignment(client, chat, -100)
+        time.sleep(2.5)
+        s = status(client, chat)
+        m = PAPERCLIPS.search(s)
+        assert m, f"No paperclip counts in the status: {s}"
+        if int(m["blocks"]) > 0:
+            break
+    print("    " + s)
+    m = PAPERCLIPS.search(s)
+    assert int(m["blocks"]) >= 1, f"It never turned a block into paperclips in 12 tries: {s}"
+    assert "Making paperclips." in s, f"Expected the paperclip bottleneck, got {s}"
+    assert "alignment -110" in s, f"Expected a block to cost 10 Alignment, from -100 to -110: {s}"
+    assert "reach 16 every 300 s" in s, f"Expected reach 16 and a block every 300 s at -110: {s}"
+    x, y, z = (int(v) for v in LAST_CLIP.search(s).groups())
+    assert (x - CENTER[0]) ** 2 + (y - CENTER[1]) ** 2 + (z - CENTER[2]) ** 2 <= 16 ** 2, f"{x} {y} {z} is out of reach"
+    assert client.blockinfo(x, y, z)["block"] == "minecraft:air", f"The block at {x} {y} {z} is still there"
+    made = paperclips_about(client) - before
+    expected = 64 * (int(m["blocks"]) + int(m["dropped"]))
+    assert made == expected, f"Expected {expected} new Paperclips, on the ground or picked up, found {made}"
+    print(f"[✓] At Alignment -100 the block at {x} {y} {z} became 64 Paperclips, and Alignment fell to -110"
+          f" (before that, {int(m['dropped'])} times it found no block and dropped them under the sphere)")
+    # The sphere in steel, without the HUD or chat, for the manuals.
+    client.look_at(CENTER[0] + 0.5, CENTER[1] + 0.5, CENTER[2] + 0.5)
+    client.hide_hud(True)
+    try:
+        time.sleep(3)
+        result = client.screenshot()
+    finally:
+        client.hide_hud(False)
+    path = result.get("path") if isinstance(result, dict) else str(result).split(": ", 1)[-1].strip()
+    if path and Path(str(path)).exists():
+        shutil.copy(str(path), PAPERCLIP_SHOT)
+        print(f"[✓] Screenshot saved to {PAPERCLIP_SHOT}")
+    set_alignment(client, chat, 50)
+
+
 def check_broken(client: HarnessClient, chat: Chat):
     print("[*] Broken")
     client.set_block(*PYLON, "minecraft:air")
@@ -127,6 +196,7 @@ def main(port: int) -> bool:
         chat = Chat(client)
         check_formed(client, chat)
         check_looks(client)
+        check_paperclips(client, chat)
         check_broken(client, chat)
 
     return driver.run(build_fn=build, test_fn=test)
@@ -134,7 +204,7 @@ def main(port: int) -> bool:
 
 if __name__ == "__main__":
     import argparse
-    parser = argparse.ArgumentParser(description="The Singularity: structure, capacity, the sphere")
+    parser = argparse.ArgumentParser(description="The Singularity: structure, capacity, the sphere, paperclips")
     parser.add_argument("--port", type=int, default=int(os.environ.get("MCFLEET_HARNESS_PORT", 25571)))
     args = parser.parse_args()
     sys.exit(0 if main(args.port) else 1)
