@@ -6,10 +6,12 @@ import net.minecraft.tileentity.TileEntity;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.util.glu.Sphere;
 
+import com.gtnewhorizons.appliedbureaucratics.config.ABConfig;
 import com.gtnewhorizons.appliedbureaucratics.facility.singularity.TileSingularityCore;
 
 /// Draws the Singularity: a dark sphere about 5 blocks across in radius, with thin rings on tilted, fixed axes, whose
-/// pulse follows load and whose colour follows Alignment (teal, amber, red). This is the plain renderer; it uses no
+/// pulse follows load and whose colour follows Alignment (teal, amber, red, steel). This is the plain renderer; it uses
+/// no
 /// shaders, so it is also what clients without shader support see. Every transform is pushed and popped, and every
 /// rotation is about a fixed unit axis, per AGENTS.md section 6.
 public class RenderSingularityCore extends TileEntitySpecialRenderer {
@@ -26,8 +28,11 @@ public class RenderSingularityCore extends TileEntitySpecialRenderer {
         final double time = (tile.getWorldObj()
             .getTotalWorldTime() + partialTicks) / 20.0;
         final float alignment = core.getAlignment();
+        // In the paperclip phase, the grey of steel wire. See Note [The paperclip phase].
         final float[] color = alignment >= 60 ? new float[] { 0.1F, 0.8F, 0.75F }
-            : alignment >= 30 ? new float[] { 0.95F, 0.65F, 0.1F } : new float[] { 0.9F, 0.15F, 0.1F };
+            : alignment >= 30 ? new float[] { 0.95F, 0.65F, 0.1F }
+                : alignment > ABConfig.paperclipThreshold ? new float[] { 0.9F, 0.15F, 0.1F }
+                    : new float[] { 0.75F, 0.78F, 0.82F };
         final float pulse = (float) (0.5 + 0.5 * Math.sin(time * (1 + 3 * core.getLoad())));
 
         GL11.glPushMatrix();

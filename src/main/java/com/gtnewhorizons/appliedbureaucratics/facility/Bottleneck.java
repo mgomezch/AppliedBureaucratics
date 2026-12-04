@@ -21,7 +21,8 @@ public enum Bottleneck {
     NO_HARDWARE,
     NO_COOLANT,
     UNTRAINED,
-    SULKING;
+    SULKING,
+    MAXIMIZING;
 
     public String key() {
         return "ab.bottleneck." + this.name()

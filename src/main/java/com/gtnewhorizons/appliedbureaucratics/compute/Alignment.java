@@ -5,15 +5,20 @@ import java.util.function.Predicate;
 
 import org.jspecify.annotations.Nullable;
 
-/// The Singularity's Alignment (design document, section 6.6): one number from 0 to 100, starting at 50. Every 2 to
-/// 4 days it opens a request with a day to answer; granting it adds 15, ignoring it takes 20. Output scales from 25 %
-/// at 0 to 125 % at 100, and below 25 its planning is metered. It never takes anything: a request is only granted by
-/// what the player delivers or approves. See Note [The Singularity].
+import com.gtnewhorizons.appliedbureaucratics.config.ABConfig;
+
+/// The Singularity's Alignment (design document, section 6.6): one number, at most 100, starting at 50. Every 2 to 4
+/// days it opens a request with a day to answer; granting it adds 15, ignoring it takes 20. Output scales from 25 % at
+/// 0 to 125 % at 100, and below 25 its planning is metered. A request is only granted by what the player delivers or
+/// approves. See Note [The Singularity]. Far below zero it starts turning the world into paperclips, on the schedule
+/// [#clipDue] keeps: see Note [The paperclip phase].
 public final class Alignment {
 
     public static final long DAY = 24000;
     public static final int PAPERCLIP_CAP = 24;
     public static final long SPELL = 12000;
+    /// The lowest Alignment goes, far past anything the paperclip phase still changes.
+    public static final double FLOOR = -1_000_000;
 
     public enum Kind {
         PAPERCLIPS,
@@ -32,13 +37,14 @@ public final class Alignment {
     private @Nullable Request open;
     private long powerUntil;
     private long sabbaticalUntil;
+    private long nextClipAt = -1;
 
     public double get() {
         return this.value;
     }
 
     public void set(final double value) {
-        this.value = Math.max(0, Math.min(100, value));
+        this.value = Math.max(FLOOR, Math.min(100, value));
     }
 
     public @Nullable Request getOpen() {
@@ -97,9 +103,65 @@ public final class Alignment {
         this.scheduleNext(now, random);
     }
 
-    /// The output multiplier at world time `now`: 25 % at 0 to 125 % at 100, halved on sabbatical.
+    /// The output multiplier at world time `now`: 25 % at 0 and below, to 125 % at 100, halved on sabbatical.
     public double factor(final long now) {
-        return (0.25 + this.value / 100) * (now < this.sabbaticalUntil ? 0.5 : 1);
+        return (0.25 + Math.max(0, this.value) / 100) * (now < this.sabbaticalUntil ? 0.5 : 1);
+    }
+
+    // The paperclip phase's schedule. See Note [The paperclip phase].
+
+    /// Whether it is turning the world into paperclips.
+    public boolean maximizing() {
+        return ABConfig.paperclipsEnabled && this.value <= ABConfig.paperclipThreshold;
+    }
+
+    /// Whole hundreds of Alignment below the threshold.
+    private long depth() {
+        return Math.max(0, (long) Math.floor((ABConfig.paperclipThreshold - this.value) / 100));
+    }
+
+    /// How far from the sphere it reaches, in blocks: one more for every hundred below the threshold.
+    public int clipRadius() {
+        return (int) Math.min(ABConfig.paperclipMaxRadius, ABConfig.paperclipRadius + this.depth());
+    }
+
+    /// Ticks between blocks: ten seconds fewer for every hundred below the threshold, down to the minimum.
+    public long clipInterval() {
+        final double seconds = Math
+            .max(ABConfig.paperclipMinSeconds, ABConfig.paperclipSeconds - 10.0 * Math.min(this.depth(), 1_000_000));
+        return Math.max(1, Math.round(seconds * 20));
+    }
+
+    /// Whether a block is due at world time `now`, scheduling the next when it is. The first comes one interval after
+    /// it starts.
+    public boolean clipDue(final long now) {
+        if (!this.maximizing()) {
+            this.nextClipAt = -1;
+            return false;
+        }
+        if (this.nextClipAt < 0) {
+            this.nextClipAt = now + this.clipInterval();
+            return false;
+        }
+        if (now < this.nextClipAt) {
+            return false;
+        }
+        this.nextClipAt = now + this.clipInterval();
+        return true;
+    }
+
+    /// It turned a block into paperclips.
+    public void clipped() {
+        this.set(this.value - ABConfig.paperclipAlignmentCost);
+    }
+
+    public long getNextClipAt() {
+        return this.nextClipAt;
+    }
+
+    /// For loading, and for `/ab debug singularity`.
+    public void setNextClipAt(final long at) {
+        this.nextClipAt = at;
     }
 
     public boolean plansUnmetered() {

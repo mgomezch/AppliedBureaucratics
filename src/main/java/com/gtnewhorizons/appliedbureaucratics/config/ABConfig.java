@@ -59,6 +59,14 @@ public final class ABConfig {
     // The Singularity.
     public static int singularityOpsPerTick = 1024;
     public static double singularityPlanningRate = 400;
+    // The paperclip phase. See Note [The paperclip phase].
+    public static boolean paperclipsEnabled = true;
+    public static int paperclipThreshold = -100;
+    public static int paperclipRadius = 16;
+    public static int paperclipMaxRadius = 128;
+    public static double paperclipSeconds = 300;
+    public static double paperclipMinSeconds = 10;
+    public static int paperclipAlignmentCost = 10;
 
     // The break room.
     /// See Note [Break rooms].
@@ -180,6 +188,32 @@ public final class ABConfig {
                 singularityPlanningRate,
                 "Planning steps a second while it sulks below Alignment 25.")
             .getDouble();
+        final String pc = "paperclips";
+        paperclipsEnabled = c
+            .get(
+                pc,
+                "enabled",
+                paperclipsEnabled,
+                "Whether a Singularity far below zero Alignment turns blocks into paperclips.")
+            .getBoolean();
+        paperclipThreshold = c.get(pc, "threshold", paperclipThreshold, "The Alignment at and below which it starts.")
+            .getInt();
+        paperclipRadius = c
+            .get(pc, "radius", paperclipRadius, "Its reach, in blocks from the sphere, at the threshold.")
+            .getInt();
+        paperclipMaxRadius = c.get(pc, "maxRadius", paperclipMaxRadius, "The furthest it ever reaches.")
+            .getInt();
+        paperclipSeconds = c.get(pc, "seconds", paperclipSeconds, "Seconds between blocks at the threshold.")
+            .getDouble();
+        paperclipMinSeconds = c.get(pc, "minSeconds", paperclipMinSeconds, "The fewest seconds between blocks.")
+            .getDouble();
+        paperclipAlignmentCost = c
+            .get(
+                pc,
+                "alignmentCost",
+                paperclipAlignmentCost,
+                "Alignment it loses for each block it turns into paperclips.")
+            .getInt();
         breakMinutes = c.get("breakroom", "breakMinutes", breakMinutes, "Minutes between an unmanaged worker's breaks.")
             .getDouble();
         breakSeconds = c.get("breakroom", "breakSeconds", breakSeconds, "Seconds an unmanaged worker's break lasts.")

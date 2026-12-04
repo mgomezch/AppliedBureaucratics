@@ -69,6 +69,8 @@ ab.bottleneck.untrained=Limited by: training.
 ab.bottleneck.untrained.quip=The model is very confident.
 ab.bottleneck.sulking=Limited by: it is sulking.
 ab.bottleneck.sulking.quip=It would like some paperclips.
+ab.bottleneck.maximizing=Making paperclips.
+ab.bottleneck.maximizing.quip=It has found its purpose.
 
 ab.gui.worker.none=No worker.
 ab.gui.worker.villager=A contracted employee is at the desk.
@@ -125,6 +127,7 @@ ab.singularity.wants.ITEM=%s
 ab.singularity.granted=§5The Singularity is pleased.§r
 ab.singularity.ignored=§5The Singularity noticed.§r It will remember.
 ab.singularity.returned=§5The Singularity returns your employee,§r calm, with glowing eyes.
+ab.singularity.maximizing=§5The Singularity has stopped asking for paperclips.§r It has found a way to make its own.
 
 # Break rooms. See Note [Break rooms].
 ab.breakroom.water_cooler.desc=In lieu of a raise. Did you see the game last night?

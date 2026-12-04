@@ -60,6 +60,61 @@ class AlignmentTest {
         assertAll(() -> assertEquals(30, a.get(), 1e-9), () -> assertNull(a.getOpen()));
     }
 
+    /// See Note [The paperclip phase].
+    @Test
+    void thePaperclipPhaseStartsAtMinusOneHundredAndSpeedsUp() {
+        final Alignment a = new Alignment();
+        a.set(-99);
+        assertFalse(a.maximizing());
+        a.set(-100);
+        assertAll(
+            () -> assertTrue(a.maximizing()),
+            () -> assertEquals(16, a.clipRadius()),
+            () -> assertEquals(300 * 20, a.clipInterval()));
+        a.set(-299);
+        assertAll(() -> assertEquals(17, a.clipRadius()), () -> assertEquals(290 * 20, a.clipInterval()));
+        a.set(-3000);
+        assertAll(() -> assertEquals(45, a.clipRadius()), () -> assertEquals(10 * 20, a.clipInterval()));
+        a.set(-9000);
+        assertEquals(10 * 20, a.clipInterval());
+        a.set(-11300);
+        assertEquals(128, a.clipRadius());
+        a.set(-500_000);
+        assertEquals(128, a.clipRadius());
+    }
+
+    @Test
+    void theFirstBlockComesOneIntervalInAndEachCostsTen() {
+        final Alignment a = new Alignment();
+        a.set(-100);
+        assertFalse(a.clipDue(1000));
+        assertFalse(a.clipDue(1000 + 300 * 20 - 1));
+        assertTrue(a.clipDue(1000 + 300 * 20));
+        assertFalse(a.clipDue(1000 + 300 * 20 + 1));
+        assertEquals(1000 + 2 * 300 * 20, a.getNextClipAt());
+        a.clipped();
+        assertEquals(-110, a.get(), 1e-9);
+    }
+
+    @Test
+    void leavingThePhaseForgetsTheSchedule() {
+        final Alignment a = new Alignment();
+        a.set(-100);
+        a.clipDue(0);
+        a.set(0);
+        assertFalse(a.clipDue(10 * 300 * 20));
+        assertEquals(-1, a.getNextClipAt());
+    }
+
+    @Test
+    void belowZeroOutputStaysAtItsFloor() {
+        final Alignment a = new Alignment();
+        a.set(-5000);
+        assertAll(() -> assertEquals(0.25, a.factor(0), 1e-9), () -> assertEquals(-5000, a.get(), 1e-9));
+        a.set(-1e12);
+        assertEquals(Alignment.FLOOR, a.get(), 1e-9);
+    }
+
     @Test
     void outputAndMetering() {
         final Alignment a = new Alignment();

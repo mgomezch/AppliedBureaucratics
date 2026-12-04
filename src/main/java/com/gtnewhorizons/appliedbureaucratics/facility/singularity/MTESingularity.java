@@ -21,6 +21,7 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import org.jspecify.annotations.Nullable;
@@ -75,9 +76,10 @@ Requests (Alignment.Request), one at a time, every 2 to 4 days, each with a day 
   VILLAGER    a contracted villager, off shift, brought within 4 blocks.  It is kept "for study" and comes back a
               day later at the controller, enlightened.
   SABBATICAL  a redstone signal: half capacity for ten minutes while it thinks about something else.
-It never takes anything: a request is only granted by what the player brings or approves, and it opens only requests
-the network can meet (feasible).  Granting adds 15 Alignment; ignoring takes 20.  It names its slots, tells its owner
-what it wants, and turns villagers' heads.
+A request is only granted by what the player brings or approves, and it opens only requests the network can meet
+(feasible).  Granting adds 15 Alignment; ignoring takes 20, with no floor at 0: below 0 its output stays at 25 %, and
+far below, at -100, it starts making its own paperclips out of the world around it (maximize; Note [The paperclip
+phase]).  It names its slots, tells its owner what it wants, and turns villagers' heads.
 */
 
 /// The Singularity. See Note [The Singularity].
@@ -100,6 +102,10 @@ public class MTESingularity extends MTEComputeFacility<MTESingularity> implement
     private double dispatch;
     private double planning;
     private Bottleneck bottleneck = Bottleneck.NO_STRUCTURE;
+    private boolean maximizing;
+    private long clipped;
+    private long dropped;
+    private int @Nullable [] lastClip;
 
     public MTESingularity(final int id, final String name, final String regionalName) {
         super(id, name, regionalName);
@@ -159,6 +165,7 @@ public class MTESingularity extends MTEComputeFacility<MTESingularity> implement
             .addInfo("Everything scales with its Alignment, 25 % to 125 %")
             .addInfo("Every few days it wants something. Grant it, or it sulks")
             .addInfo("It never takes anything you did not give it")
+            .addInfo("Left to sulk long enough, it finds a purpose")
             .addSeparator()
             .beginStructureBlock(17, 17, 17, false)
             .addController("Base ring, front point")
@@ -313,6 +320,7 @@ public class MTESingularity extends MTEComputeFacility<MTESingularity> implement
             return;
         }
         this.placeCore();
+        this.maximize(now);
         if (!this.isRunning()) {
             this.setOff(Bottleneck.NO_POWER);
             return;
@@ -332,7 +340,39 @@ public class MTESingularity extends MTEComputeFacility<MTESingularity> implement
         this.planning = ABConfig.singularityPlanningRate * factor;
         this.slots.setFiling(Long.MAX_VALUE / 4);
         this.slots.setDispatchRate(this.dispatch);
-        this.bottleneck = this.alignment.get() < 25 ? Bottleneck.SULKING : Bottleneck.NONE;
+        this.bottleneck = this.alignment.maximizing() ? Bottleneck.MAXIMIZING
+            : this.alignment.get() < 25 ? Bottleneck.SULKING : Bottleneck.NONE;
+    }
+
+    /// The paperclip phase, once a second while formed, powered or not. See Note [The paperclip phase].
+    private void maximize(final long now) {
+        final boolean on = this.alignment.maximizing();
+        if (on && !this.maximizing) {
+            this.tellOwner("ab.singularity.maximizing");
+        }
+        this.maximizing = on;
+        if (!this.alignment.clipDue(now) || !(this.world() instanceof WorldServer world)) {
+            return;
+        }
+        final int[] c = this.center();
+        final int[] at = PaperclipMaximizer.clip(world, c[0], c[1], c[2], this.alignment.clipRadius(), this.random);
+        if (at != null) {
+            this.lastClip = at;
+            this.clipped++;
+            this.alignment.clipped();
+        } else {
+            this.dropped++;
+        }
+    }
+
+    /// `/ab debug singularity`: sets Alignment, and when that is in the paperclip phase, makes a block due now.
+    public void debugAlignment(final double value) {
+        this.alignment.set(value);
+        if (this.alignment.maximizing() && this.world() != null) {
+            this.alignment.setNextClipAt(
+                this.world()
+                    .getTotalWorldTime());
+        }
     }
 
     private void setOff(final Bottleneck why) {
@@ -532,10 +572,24 @@ public class MTESingularity extends MTEComputeFacility<MTESingularity> implement
         lines.add(
             String.format(
                 Locale.ROOT,
-                "  singularity: alignment %.0f, request %s, studying %s",
+                "  singularity: alignment %.0f, request %s, studying %s, paperclips %d blocks %d dropped%s",
                 this.alignment.get(),
                 open == null ? "none" : open.kind() + " x" + open.amount(),
-                this.studied != null ? "yes" : "no"));
+                this.studied != null ? "yes" : "no",
+                this.clipped,
+                this.dropped,
+                (this.alignment.maximizing() ? String.format(
+                    Locale.ROOT,
+                    ", reach %d every %d s",
+                    this.alignment.clipRadius(),
+                    this.alignment.clipInterval() / 20) : "")
+                    + (this.lastClip == null ? ""
+                        : String.format(
+                            Locale.ROOT,
+                            ", last at %d %d %d",
+                            this.lastClip[0],
+                            this.lastClip[1],
+                            this.lastClip[2]))));
         return lines;
     }
 
@@ -563,6 +617,10 @@ public class MTESingularity extends MTEComputeFacility<MTESingularity> implement
             tag.setLong("requestAmount", open.amount());
             tag.setLong("requestDeadline", open.deadline());
         }
+        tag.setLong("nextClip", this.alignment.getNextClipAt());
+        tag.setBoolean("maximizing", this.maximizing);
+        tag.setLong("clipped", this.clipped);
+        tag.setLong("dropped", this.dropped);
         if (this.studied != null) {
             tag.setTag("studied", this.studied);
             tag.setLong("studiedUntil", this.studiedUntil);
@@ -586,6 +644,10 @@ public class MTESingularity extends MTEComputeFacility<MTESingularity> implement
             open,
             tag.getLong("powerUntil"),
             tag.getLong("sabbaticalUntil"));
+        this.alignment.setNextClipAt(tag.hasKey("nextClip") ? tag.getLong("nextClip") : -1);
+        this.maximizing = tag.getBoolean("maximizing");
+        this.clipped = tag.getLong("clipped");
+        this.dropped = tag.getLong("dropped");
         if (tag.hasKey("studied")) {
             this.studied = tag.getCompoundTag("studied");
             this.studiedUntil = tag.getLong("studiedUntil");

@@ -279,6 +279,10 @@ public class CommandAB extends CommandBase {
             this.debugBreak(sender, args);
             return;
         }
+        if (args.length == 5 && "singularity".equals(args[0])) {
+            this.debugSingularity(sender, args);
+            return;
+        }
         if (args.length < 9 || !"pattern".equals(args[0])) {
             throw new WrongUsageException(this.getCommandUsage(sender));
         }
@@ -347,6 +351,23 @@ public class CommandAB extends CommandBase {
         }
         employment.shift().nextBreakAt = 1;
         say(sender, "Break due.");
+    }
+
+    /// `/ab debug singularity x y z alignment` sets the Alignment of the Singularity whose controller is at `x y z`,
+    /// and in the paperclip phase makes its next block due now. See Note [The paperclip phase].
+    private void debugSingularity(final ICommandSender sender, final String[] args) {
+        final int x = parseInt(sender, args[1]);
+        final int y = parseInt(sender, args[2]);
+        final int z = parseInt(sender, args[3]);
+        if (sender.getEntityWorld()
+            .getTileEntity(x, y, z) instanceof gregtech.api.interfaces.tileentity.IGregTechTileEntity tile
+            && tile
+                .getMetaTileEntity() instanceof com.gtnewhorizons.appliedbureaucratics.facility.singularity.MTESingularity singularity) {
+            singularity.debugAlignment(parseDouble(sender, args[4]));
+            say(sender, "Alignment set.");
+            return;
+        }
+        throw new WrongUsageException("No Singularity at " + x + " " + y + " " + z);
     }
 
     private void debugOcItem(final ICommandSender sender, final String[] args) {
