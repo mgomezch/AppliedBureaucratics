@@ -23,7 +23,7 @@ from nhdev import NH_DEV_ROOT as REPO_ROOT  # noqa: F401 (puts the workspace on 
 from tools.agentharness import HarnessClient
 from tools.inworld_test_driver import InWorldTestDriver
 
-from abtest import Chat
+from abtest import SINGULARITY_ID, Chat
 
 TAG = "ab_singularity"
 CASING = "appliedbureaucratics:appliedbureaucratics.casing"
@@ -56,7 +56,7 @@ def build(client: HarnessClient):
     client.fill_area(55, YC - 1, 405, 85, YC - 1, 440, "minecraft:stone")
     for pos in frame():
         client.set_block(*pos, CASING, 6)
-    client.set_gt_machine(*CONTROLLER, 32203, NORTH)
+    client.set_gt_machine(*CONTROLLER, SINGULARITY_ID, NORTH)
     client.set_gt_machine(XC - 1, YC, ZC, 11304, NORTH)
     client.set_gt_machine(XC + 1, YC, ZC, 90, NORTH)
     client.set_gt_machine(XC + 2, YC, ZC, 74, NORTH)

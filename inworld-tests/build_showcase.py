@@ -37,7 +37,7 @@ import test_desk
 import test_internet
 import test_mainframe
 import test_singularity
-from abtest import Chat, entities
+from abtest import COFFEE_MACHINE_ID, SNACK_MACHINE_ID, WATER_COOLER_ID, Chat, entities
 
 TAG = "ab_showcase"
 SAVE_NAME = "applied_bureaucratics_showcase"
@@ -169,14 +169,14 @@ SANDWICHES = ("harvestcraft:blueberryjellysandwichItem", "harvestcraft:honeysand
 def break_rooms(client: HarnessClient, chat: Chat):
     client.teleport(*test_desk.STANDING_ON)
     time.sleep(1)
-    client.set_gt_machine(*COOLER, 32210, 3)
+    client.set_gt_machine(*COOLER, WATER_COOLER_ID, 3)
     client.set_block(COOLER[0], COOLER[1] + 1, COOLER[2], "irontank:ironTank")
     time.sleep(0.5)
     client.fill_fluid(COOLER[0], COOLER[1] + 1, COOLER[2], "water", 32000)
     client.set_block(COOLER[0] + 1, COOLER[1], COOLER[2], "minecraft:flower_pot")
     client.teleport(*test_mainframe.STANDING_ON)
     time.sleep(1)
-    for pos, machine in ((COFFEE, 32211), (SNACKS, 32212)):
+    for pos, machine in ((COFFEE, COFFEE_MACHINE_ID), (SNACKS, SNACK_MACHINE_ID)):
         client.set_gt_machine(*pos, machine, 3)
         # A debug generator under it keeps it charged.
         client.set_gt_machine(pos[0], pos[1] - 1, pos[2], DEBUG_GENERATOR, 1)

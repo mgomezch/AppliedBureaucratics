@@ -25,7 +25,7 @@ from tools.agentharness import HarnessClient
 from tools.inworld_test_driver import InWorldTestDriver
 
 import test_desk
-from abtest import EAST_YAW, Chat, desk_status, entities, faces
+from abtest import COFFEE_MACHINE_ID, EAST_YAW, SNACK_MACHINE_ID, WATER_COOLER_ID, Chat, desk_status, entities, faces
 
 TAG = "ab_breakroom"
 Y = test_desk.Y
@@ -37,7 +37,7 @@ TANK = (ROOM[0], Y + 1, ROOM[2])
 KITCHEN = {(35, Y, 415): "cookingforblockheads:sink", (37, Y, 415): "cookingforblockheads:fridge",
            (38, Y, 416): "minecraft:flower_pot"}
 KITCHEN_POINTS = 9
-COOLER, COFFEE, SNACKS = 32210, 32211, 32212
+COOLER, COFFEE, SNACKS = WATER_COOLER_ID, COFFEE_MACHINE_ID, SNACK_MACHINE_ID
 SOUTH = 3
 SUPPLY = 3  # The first supply slot.
 

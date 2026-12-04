@@ -22,7 +22,7 @@ from tools.agentharness import HarnessClient
 from tools.inworld_test_driver import InWorldTestDriver
 
 import test_mainframe
-from abtest import Chat, entities
+from abtest import INTERNET_ID, MAINFRAME_ID, Chat, entities
 
 TAG = "ab_internet"
 Y = 6
@@ -49,7 +49,7 @@ def build_mainframe(client: HarnessClient, cx: int):
         client.set_block(x, Y, 420, "OpenComputers:rack")
         client.set_block(x, Y, 421, "minecraft:air")
     client.set_block(cx, Y, 422, "appliedbureaucratics:terminal_concentrator")
-    client.set_gt_machine(cx, Y, 420, 32200, NORTH)
+    client.set_gt_machine(cx, Y, 420, MAINFRAME_ID, NORTH)
     hatches = {(cx - 2, Y + 1, 422): 11304, (cx - 1, Y + 1, 422): 90, (cx + 1, Y + 1, 422): 74}
     for pos, mte in hatches.items():
         client.set_gt_machine(*pos, mte, SOUTH)
@@ -87,7 +87,7 @@ def build_internet(client: HarnessClient):
                     client.set_block(*pos, "minecraft:air")
     for port in PORTS:
         client.set_block(*port, "appliedbureaucratics:router_port")
-    client.set_gt_machine(*INTERNET, 32201, NORTH)
+    client.set_gt_machine(*INTERNET, INTERNET_ID, NORTH)
     client.set_gt_machine(x0 - 1, y0 + 1, z0, 11304, NORTH)
     client.set_gt_machine(x0, y0 + 1, z0, 90, NORTH)
     client.set_gt_machine(x0 + 1, y0 + 1, z0, 74, NORTH)

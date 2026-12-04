@@ -10,6 +10,16 @@ from nhdev import NH_DEV_ROOT  # noqa: F401 (puts the workspace on sys.path)
 from tools.agentharness import HarnessClient
 
 
+# Our GregTech machines' IDs, as ModMetaTileEntities and BreakRoomKind set them.  See Note [GregTech machine IDs].
+MAINFRAME_ID = 32300
+INTERNET_ID = 32301
+DATA_CENTER_ID = 32302
+SINGULARITY_ID = 32303
+WATER_COOLER_ID = 32310
+COFFEE_MACHINE_ID = 32311
+SNACK_MACHINE_ID = 32312
+
+
 class Chat:
     """The chat lines the client logs from now on, read in order."""
 

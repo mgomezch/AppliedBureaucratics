@@ -21,7 +21,7 @@ from nhdev import NH_DEV_ROOT as REPO_ROOT  # noqa: F401 (puts the workspace on 
 from tools.agentharness import HarnessClient
 from tools.inworld_test_driver import InWorldTestDriver
 
-from abtest import Chat
+from abtest import DATA_CENTER_ID, Chat
 
 TAG = "ab_datacenter"
 CASING = "appliedbureaucratics:appliedbureaucratics.casing"
@@ -56,7 +56,7 @@ def build(client: HarnessClient):
                     client.set_block(x, y, z, "appliedbureaucratics:accelerator_rack")
                 else:
                     client.set_block(x, y, z, "minecraft:air")
-    client.set_gt_machine(*CONTROLLER, 32202, NORTH)
+    client.set_gt_machine(*CONTROLLER, DATA_CENTER_ID, NORTH)
     client.set_gt_machine(XC - 1, YC, ZC, 11304, NORTH)
     client.set_gt_machine(XC + 1, YC, ZC, 90, NORTH)
     client.set_gt_machine(*INPUT_HATCH, 54, NORTH)

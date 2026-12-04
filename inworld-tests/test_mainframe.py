@@ -27,12 +27,11 @@ from nhdev import NH_DEV_ROOT as REPO_ROOT  # noqa: F401 (puts the workspace on 
 from tools.agentharness import HarnessClient
 from tools.inworld_test_driver import InWorldTestDriver
 
-from abtest import NORTH_YAW, Chat, count_items, desk_status, entities, faces
+from abtest import MAINFRAME_ID, NORTH_YAW, Chat, count_items, desk_status, entities, faces
 
 TAG = "ab_mainframe"
 Y = 6
 CONTROLLER = (60, Y, 420)
-MAINFRAME_ID = 32200
 NORTH = 2
 SOUTH = 3
 AE_CONTROLLER = (60, Y, 419)

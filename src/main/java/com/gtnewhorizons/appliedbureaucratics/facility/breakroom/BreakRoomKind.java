@@ -11,12 +11,13 @@ import gregtech.api.interfaces.IIconContainer;
 /// 3 by 3 chunks around it, a Snack Vending Machine the 5 by 5. See Note [Break rooms].
 public enum BreakRoomKind {
 
+    // IDs: see Note [GregTech machine IDs]
     /// "Did you see the game last night?"
-    WATER_COOLER(32210, "water_cooler", "Water Cooler", 1, 0, 0),
+    WATER_COOLER(32310, "water_cooler", "Water Cooler", 1, 0, 0),
     /// "Don't talk to me before my coffee."
-    COFFEE_MACHINE(32211, "coffee_machine", "Coffee Machine", 3, 1, 4096),
+    COFFEE_MACHINE(32311, "coffee_machine", "Coffee Machine", 3, 1, 4096),
     /// "Exact change only."
-    SNACK_MACHINE(32212, "snack_machine", "Snack Vending Machine", 4, 2, 16384);
+    SNACK_MACHINE(32312, "snack_machine", "Snack Vending Machine", 4, 2, 16384);
 
     /// A Water Cooler's bonus.
     public static final int WATER_BONUS = 5;

@@ -19,11 +19,12 @@ from nhdev import NH_DEV_ROOT as REPO_ROOT  # noqa: F401 (puts the workspace on 
 from tools.agentharness import HarnessClient
 from tools.inworld_test_driver import InWorldTestDriver
 
+from abtest import MAINFRAME_ID
+
 TAG = "ab_projector"
 Y = 6
 NORTH = 2
 SOUTH = 3
-MAINFRAME_ID = 32200
 CONTROLLER = (60, Y, 380)
 # The back face is two blocks behind the front, where the controller is.
 CONCENTRATOR = (60, Y, 382)
