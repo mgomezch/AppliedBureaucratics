@@ -44,6 +44,7 @@ KEYBOARD_Z = 426
 SEAT_Z = 427
 MANAGER_SEAT = (60, Y, 430)
 STANDING_ON = (60.5, Y, 432.5)
+ROOF = 5
 
 
 def mainframe_blocks():
@@ -98,8 +99,9 @@ def build(client: HarnessClient):
     client.set_block(*MANAGER_SEAT, "BiblioCraft:BiblioSeats")
     client.set_block(MANAGER_SEAT[0] + 1, Y, MANAGER_SEAT[2], "BiblioCraft:BiblioDesk")
     client.set_block(MANAGER_SEAT[0] - 1, Y, MANAGER_SEAT[2], "BiblioCraft:BiblioBell")
-    # Under a roof, lit from the floor: Endermen teleport in daylight when they can see the sky.
-    client.fill_area(54, Y + 3, 428, 66, Y + 3, 436, "minecraft:stone")
+    # Under a roof, lit from the floor: Endermen teleport in daylight when they can see the sky.  The roof is five
+    # blocks up: a seated Enderman's head reaches past the third, and a lower roof suffocates it.
+    client.fill_area(54, Y + ROOF, 428, 66, Y + ROOF, 436, "minecraft:stone")
     for x in range(55, 66, 3):
         for z in range(429, 436, 3):
             client.set_block(x, Y - 1, z, "minecraft:glowstone")
@@ -306,9 +308,15 @@ def check_management(client: HarnessClient, chat: Chat):
     print(f"    {s}")
     assert s.get("leads") == 1, f"Expected the Enderman to lead, got {s}"
     assert abs(s["fte"] - len(SCREENS_X) * 0.8) < 0.01, f"Expected {len(SCREENS_X) * 0.8} FTE, got {s}"
+    def manager():
+        return next((e for e in client.nearby_entities(radius=30)
+                     if "," in e.get("name", "") and "Enderman" in e.get("class", "")), None)
+    before = manager()
     time.sleep(5)
-    assert any("," in e.get("name", "") and "Enderman" in e.get("class", "")
-               for e in client.nearby_entities(radius=30)), "The manager teleported away or despawned"
+    after = manager()
+    assert after, "The manager teleported away or despawned"
+    assert before and after["health"] >= before["health"], \
+        f"The manager is getting hurt at the desk: {before.get('health')} -> {after['health']}"
     print(f"[✓] An Enderman leads the team: {s['fte']:.2f} FTE")
 
 
