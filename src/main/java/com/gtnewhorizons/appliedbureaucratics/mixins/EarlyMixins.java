@@ -7,9 +7,10 @@ import java.util.Set;
 
 import com.gtnewhorizon.gtnhmixins.IEarlyMixinLoader;
 
+import cpw.mods.fml.relauncher.FMLLaunchHandler;
 import cpw.mods.fml.relauncher.IFMLLoadingPlugin;
 
-/// Mixins into Minecraft itself. See Note [Contracted mobs are held by mixins].
+/// Mixins into Minecraft itself. See Note [Contracted mobs are held by mixins] and Note [Seated workers sit].
 @IFMLLoadingPlugin.MCVersion("1.7.10")
 public class EarlyMixins implements IEarlyMixinLoader, IFMLLoadingPlugin {
 
@@ -23,6 +24,11 @@ public class EarlyMixins implements IEarlyMixinLoader, IFMLLoadingPlugin {
         final List<String> mixins = new ArrayList<>();
         mixins.add("MixinEntityLivingBase_Shift");
         mixins.add("MixinEntityEnderman_Shift");
+        if (FMLLaunchHandler.side()
+            .isClient()) {
+            // See Note [Seated workers sit].
+            mixins.add("MixinModelVillager_Seated");
+        }
         return mixins;
     }
 
