@@ -241,6 +241,9 @@ def check_office(client: HarnessClient, chat: Chat):
     assert len(seated) == len(SCREENS_X), f"Expected {len(SCREENS_X)} seated villagers, got {seated}"
     turned = [e for e in seated if not faces(e, NORTH_YAW)]
     assert not turned, f"Expected every worker to face its keyboard, north: {turned}"
+    # Seated villagers sink onto the cushion: see Note [Seated workers sit].
+    standing = [e for e in seated if abs(e["y"] - (Y + 0.35 - 9 / 16)) > 0.05]
+    assert not standing, f"Expected every worker to sit low on its seat: {standing}"
     print(f"[✓] Five librarians, facing their keyboards: {s['fte']:.2f} FTE, planning at {s['planning']} steps/s")
 
 
