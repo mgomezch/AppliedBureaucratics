@@ -4,9 +4,10 @@ Builds the Applied Bureaucratics showcase world: a bit of everything, along the 
 
   x 24..40    The Desk (HV): a librarian at a BiblioCraft desk, bookshelves, a Water Cooler under a tank.
               South of it (z ~440), a legacy crafting CPU on a network of its own, which plans unmetered.
-  x 50..90    The Mainframe (EV): five terminals with librarians and an Enderman team lead under a roof, linked by a
-              Router Port to the Internet (IV) at z 440, with a second, one-terminal Mainframe at x 80, and a Gig
-              Kiosk with four villagers in a pen.
+  x 50..90    The Mainframe (EV), in a two-storey office building (Note [The showcase office building]): five
+              cubicles with librarians and an Enderman team lead in a glass office, linked by a Router Port to the
+              Internet (IV) at z 440, with a second, one-terminal Mainframe at x 80, and a Gig Kiosk with four
+              villagers in a pen.
   x 103..117  The AI Data Center (LuV): a short hall with 135 Accelerator Cards, water, and 512 Work Logs (T = 0.5).
   x 142..158  The Singularity (UV).
 
@@ -15,9 +16,10 @@ interface with processing patterns whose pushes land in a chest: try `/ab craft 
 and watch the crafting status screen.  Every GregTech machine runs off a debug energy hatch.
 
 It is built with the in-world test builders, on a fleet instance, then copied into the daily -test instance's saves
-as `applied_bureaucratics_showcase` (beside, never over, an existing one), unless a game is running from it.
+as `applied_bureaucratics_showcase` (beside, never over, an existing one), unless a game is running from it or
+--no-install says not to.
 
-    mc-fleet test --instance <fleet instance> -- python3 build_showcase.py
+    mc-fleet test --instance <fleet instance> -- python3 build_showcase.py [--no-install]
 """
 
 import os
@@ -37,6 +39,7 @@ import test_desk
 import test_internet
 import test_mainframe
 import test_singularity
+import office
 from abtest import COFFEE_MACHINE_ID, SNACK_MACHINE_ID, WATER_COOLER_ID, Chat, entities
 
 TAG = "ab_showcase"
@@ -260,6 +263,10 @@ def staff(client: HarnessClient):
         client.place_multipart(*cable, "ae2:56")
         add_terminal(client, cable, stand)
     break_rooms(client, chat)
+    # See wrinkle (W1) of Note [The showcase office building].
+    office.build(client, {"y": test_mainframe.Y, "screensX": list(test_mainframe.SCREENS_X),
+                          "screenZ": test_mainframe.SCREEN_Z, "seatZ": test_mainframe.SEAT_Z,
+                          "managerSeat": list(test_mainframe.MANAGER_SEAT), "kitchenZ": COFFEE[2]})
     client.teleport(*SPAWN)
     time.sleep(5)
     for pos in (test_desk.TRAY, test_mainframe.CONTROLLER, test_internet.INTERNET, test_datacenter.CONTROLLER,
@@ -284,10 +291,10 @@ def install(driver: InWorldTestDriver):
     print(f"[✓] Showcase world installed at {dest}")
 
 
-def main(port: int) -> bool:
+def main(port: int, install_it: bool = True) -> bool:
     driver = InWorldTestDriver(tag=TAG, port=port)
     ok = driver.run(build_fn=build, test_fn=staff)
-    if ok:
+    if ok and install_it:
         install(driver)
     return ok
 
@@ -296,5 +303,6 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description="Build the Applied Bureaucratics showcase world")
     parser.add_argument("--port", type=int, default=int(os.environ.get("MCFLEET_HARNESS_PORT", 25571)))
+    parser.add_argument("--no-install", action="store_true", help="Build it, but don't copy it into the -test instance")
     args = parser.parse_args()
-    sys.exit(0 if main(args.port) else 1)
+    sys.exit(0 if main(args.port, not args.no_install) else 1)
