@@ -244,7 +244,10 @@ def check_office(client: HarnessClient, chat: Chat):
         seat(client, chat, (x, Y, SEAT_Z))
     client.teleport(*STANDING_ON)
     fte = len(SCREENS_X) / math.sqrt(len(SCREENS_X))
-    s = wait_status(client, chat, lambda s: s.get("workers") == len(SCREENS_X) and s.get("planning", 0) > 0)
+    # The survey counts the workers at once, but the planning rate follows a second later, and the first status
+    # with five workers can still give three or four's rate (10.39, 12.06).
+    s = wait_status(client, chat, lambda s: s.get("workers") == len(SCREENS_X)
+                    and abs(s.get("planning", 0) - fte * 4 * 1.5) < 0.3)
     print(f"    {s}")
     assert s.get("workers") == len(SCREENS_X), s
     assert abs(s["fte"] - fte) < 0.01, f"Expected {fte:.3f} FTE from five unmanaged workers, got {s}"
