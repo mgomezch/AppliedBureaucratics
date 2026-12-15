@@ -7,7 +7,8 @@ import java.util.Set;
 import com.gtnewhorizon.gtnhmixins.ILateMixinLoader;
 import com.gtnewhorizon.gtnhmixins.LateMixin;
 
-/// Mixins into other mods. See Note [Contracted mobs are held by mixins].
+/// Mixins into other mods. See Note [Contracted mobs are held by mixins], and
+/// Note [BiblioCraft seats pull in named mobs].
 @LateMixin
 public class LateMixins implements ILateMixinLoader {
 
@@ -18,6 +19,10 @@ public class LateMixins implements ILateMixinLoader {
 
     @Override
     public List<String> getMixins(Set<String> loadedMods) {
-        return new ArrayList<>();
+        final List<String> mixins = new ArrayList<>();
+        if (loadedMods.contains("BiblioCraft")) {
+            mixins.add("MixinTileEntitySeat_Workers");
+        }
+        return mixins;
     }
 }

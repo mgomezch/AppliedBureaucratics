@@ -80,7 +80,7 @@ public final class Breaks {
         }
         final World world = worker.worldObj;
         final long now = world.getTotalWorldTime();
-        // A BiblioCraft seat sits down any mob that walks onto it. See wrinkle (W7) of Note [Break rooms].
+        // Nothing but its own seat should hold a worker on a break. See wrinkle (W7) of Note [Break rooms].
         if (worker.ridingEntity != null) {
             worker.mountEntity(null);
         }

@@ -115,15 +115,17 @@ Wrinkles.
        room the workers cannot reach costs their walk, not the worker.
   (W4) The seat's mount removes itself a second after its rider leaves.  Back from its break, the worker gets a
        new one (WorkforceActions.sit), unless someone else took the seat or it is gone: then it stands about,
-       off shift, until it is assigned again.
+       off shift, until it is assigned again.  BiblioCraft does not give the seat away meanwhile: see
+       Note [BiblioCraft seats pull in named mobs].
   (W5) A facility cannot see an absent worker.  Breaks keeps, per world, the seats whose workers are away
        (Breaks.isAway, Breaks.awayNear), refreshed every tick of the walk and forgotten 5 s after it ends.  While
        its workers are away, a facility keeps the break room bonus it last saw.
   (W6) Iron Tanks' tanks stack, BuildCraft-style: the Water Cooler drains the tank block on top of it, through
        its IFluidHandler, which draws on the whole stack.
-  (W7) A BiblioCraft seat sits down any mob that walks onto it, and the way back to a worker's seat often goes
-       over seats.  A worker riding anything but its EntityWorkstationMount is still on its break
-       (Employment.isOnBreak), and Breaks.drive gets it off again at once.
+  (W7) A BiblioCraft seat pulls in named mobs that pass within 2 blocks, and the way to and from the break room
+       often goes past seats.  MixinTileEntitySeat_Workers keeps workers out of BiblioCraft's seats: see
+       Note [BiblioCraft seats pull in named mobs].  Should a worker on a break ride anything else all the same,
+       it is still on its break (Employment.isOnBreak), and Breaks.drive gets it off again at once.
 */
 /// A break room machine. See Note [Break rooms].
 public class MTEBreakRoom extends MTEBasicTank {

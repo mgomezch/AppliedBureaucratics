@@ -34,8 +34,9 @@ from tools.agentharness import HarnessClient
 #        old ground and test_mainframe's three-block roof over the manager become the building's floor and ceiling.
 #   (W3) The ground floor's ceiling is five blocks up, as test_mainframe's roof is: a seated Enderman's head needs
 #        the room.
-#   (W4) The chairs upstairs and in the break area are stairs, not BiblioCraft seats: a BiblioCraft seat sits down
-#        any mob that walks onto it (wrinkle (W7) of Note [Break rooms]), and workers on a break wander.
+#   (W4) The chairs upstairs and in the break area are stairs, not BiblioCraft seats: a free BiblioCraft seat pulls
+#        in any named mob that is not a worker, such as a tagged pet (Note [BiblioCraft seats pull in named mobs]),
+#        and an empty office should stay empty.
 
 HERE = Path(__file__).resolve().parent
 
