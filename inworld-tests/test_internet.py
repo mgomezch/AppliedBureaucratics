@@ -62,8 +62,7 @@ def build_mainframe(client: HarnessClient, cx: int):
     client.set_container_slot(cx + 1, Y + 1, 422, 2, "minecraft:emerald", 16)
     client.set_block(cx, Y, 423, "OpenComputers:cable")
     client.set_block(cx, Y, 424, "OpenComputers:cable")
-    client.set_block(cx, Y, 425, "OpenComputers:screen1")
-    client.set_block(cx, Y, 427, "BiblioCraft:BiblioSeats")
+    test_mainframe.add_workstation(client, cx)
     test_mainframe.add_keyboards(client, xs=(cx,))
 
 

@@ -4,8 +4,9 @@ In-world test: the Mainframe, the EV facility (design document, section 6.2; M3 
 
 A Mainframe facing north, its four racks holding tier 1 servers (32 FTE of hardware), a debug energy hatch, an
 maintenance hatch (fixed by the harness) and input and output buses at the back, and its Terminal Concentrator wired by OC cable to five
-separate tier 1 screens.  Each screen is a workstation: an OC keyboard on the floor south of it and a BiblioCraft
-seat south of the keyboard.  The ME network is the Desk
+separate tier 1 screens.  Each screen is a workstation (add_workstation): the screen and an OC keyboard on a desk
+south of it stand a block above the floor, at a seated worker's eye level, with a BiblioCraft seat south of the
+keyboard.  The ME network is the Desk
 test's: a creative controller, a drive, and an interface whose stone pattern pushes cobblestone into a chest.
 
   Formed:      the structure forms; with nobody seated it reports no workers.
@@ -42,6 +43,9 @@ SCREENS_X = (56, 58, 60, 62, 64)
 SCREEN_Z = 425
 KEYBOARD_Z = 426
 SEAT_Z = 427
+# Screens and keyboards stand a block above the seats (mgomezch/AppliedBureaucratics#2).
+DESK_Y = Y + 1
+DESK = ("minecraft:stone_slab", 15)  # quartz, top half
 MANAGER_SEAT = (60, Y, 430)
 STANDING_ON = (60.5, Y, 432.5)
 ROOF = 5
@@ -92,8 +96,7 @@ def build(client: HarnessClient):
     for x in range(55, 66):
         client.set_block(x, Y, 424, "OpenComputers:cable")
     for x in SCREENS_X:
-        client.set_block(x, Y, SCREEN_Z, "OpenComputers:screen1")
-        client.set_block(x, Y, SEAT_Z, "BiblioCraft:BiblioSeats")
+        add_workstation(client, x)
     add_keyboards(client)
     # A manager's office: a seat with a desk and a bell beside it.
     client.set_block(*MANAGER_SEAT, "BiblioCraft:BiblioSeats")
@@ -169,22 +172,31 @@ def hire(client: HarnessClient, chat: Chat, entity: dict, contract: str):
     raise AssertionError(f"Could not hire {entity}")
 
 
-def add_keyboards(client: HarnessClient, xs=SCREENS_X, by_hand: bool = True):
-    """A keyboard on the floor between each screen and its seat.
+def add_workstation(client: HarnessClient, x: int):
+    """A workstation at `x` but its keyboard: a screen a block up at SCREEN_Z, on an OC cable that reaches the cable
+    run at z 424, a desk south of it for the keyboard, and a seat south of the desk."""
+    client.set_block(x, Y, SCREEN_Z, "OpenComputers:cable")
+    client.set_block(x, DESK_Y, SCREEN_Z, "OpenComputers:screen1")
+    client.set_block(x, Y, KEYBOARD_Z, *DESK)
+    client.set_block(x, Y, SEAT_Z, "BiblioCraft:BiblioSeats")
 
-    By hand, each is placed as a player would, standing on the empty seat and looking north at the floor, so it lies
+
+def add_keyboards(client: HarnessClient, xs=SCREENS_X, by_hand: bool = True):
+    """A keyboard on the desk between each screen and its seat.
+
+    By hand, each is placed as a player would, standing on the empty seat and looking north at the desk, so it lies
     flat with its keys towards the seat; `set_block` would stand it on edge against the screen.  Placing by hand needs
     the seats empty: a seated worker would take the click."""
     if not by_hand:
         for x in xs:
-            client.set_block(x, Y, KEYBOARD_Z, "OpenComputers:keyboard")
+            client.set_block(x, DESK_Y, KEYBOARD_Z, "OpenComputers:keyboard")
         return
     client.set_player_slot(0, "OpenComputers:keyboard", 64)
     client.select_item("OpenComputers:keyboard")
     for x in xs:
         client.teleport(x + 0.5, Y + 1, SEAT_Z + 0.5)
         time.sleep(0.3)
-        client.look_at(x + 0.5, Y, KEYBOARD_Z + 0.4)
+        client.look_at(x + 0.5, DESK_Y, KEYBOARD_Z + 0.4)
         client.right_click()
         time.sleep(0.2)
     client.set_player_slot(0)
@@ -250,7 +262,7 @@ def check_office(client: HarnessClient, chat: Chat):
 def check_keyboards(client: HarnessClient, chat: Chat):
     print("[*] Keyboards")
     for x in SCREENS_X:
-        client.set_block(x, Y, KEYBOARD_Z, "minecraft:air")
+        client.set_block(x, DESK_Y, KEYBOARD_Z, "minecraft:air")
     # The office survey counts the workers at once; the status line follows within a second.
     s = wait_status(client, chat, lambda s: s.get("workers") == 0 and "no keyboard" in (s["head"] or ""))
     print(f"    {s}")

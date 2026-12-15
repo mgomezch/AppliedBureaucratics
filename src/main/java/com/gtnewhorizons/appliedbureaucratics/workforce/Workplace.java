@@ -31,7 +31,8 @@ yaw it had: when the worker sat down, the way the player who seated it was looki
 A Mainframe terminal is a whole OC workstation, not just a screen: Workplace.atTerminal holds when the seat has an
 OC keyboard beside it (at seat height or one above, on a desk) and an OC screen right behind the keyboard, at the
 keyboard's height or one above.  In the office tests (test_mainframe.py, test_internet.py) the seat is at z 427,
-the keyboard on the floor at z 426 and the screen at z 425, so the worker faces north, at the keyboard and screen.
+the keyboard at z 426 on a desk, one block above the seat, and the screen at z 425 at the keyboard's height, so the
+worker faces north, at the keyboard and screen.
 MTEMainframe counts a worker at a screen only when its seat passes atTerminal.
 */
 /// Where a seated worker works: which way it faces, and whether its seat is an OpenComputers workstation.
