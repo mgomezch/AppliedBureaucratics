@@ -2,13 +2,17 @@
 """
 In-world test: the AI Data Center, the LuV facility (design document, section 6.4; M7).
 
-The shortest hall: a front wall with the controller, five slices of three rack rows, and a back wall, 15 x 7 x 7.  Its
-135 Accelerator Racks each hold one Accelerator Card: 135 x 0.128 = 17.28 synthetic FTE.  The front wall has a debug
-energy hatch, a maintenance hatch, an input hatch for water and an input bus; a muffler sits in the roof.
+The shortest hall (Note [The Data Center]): a front wall with the controller, an aisle, five slices of three rack
+rows, an aisle and a back wall, 17 x 8 x 9.  Its 135 Accelerator Racks each hold one Accelerator Card: 135 x 0.128 =
+17.28 synthetic FTE.  The front wall has a debug energy hatch, a maintenance hatch, an input hatch for water and an
+input bus; a muffler sits in the roof.
 
   Coolant:   without water the hall throttles to the floor: 17.28 x 4 x 0.25 steps/s while idle.
   Cooled:    with water and no training, output is 25 %: the same 17.28 steps/s.
   Training:  512 Work Logs take the model to T = 0.5, output 62.5 %: 43.2 steps/s.
+  Walls:     half the side wall blocks may be anything (mgomezch/AppliedBureaucratics#4): a door and windows, then the
+             whole east wall glass (35 of 70), and the hall still works; one more, in the west wall, and it stops; that
+             block back, and switched on again, it works again.
 """
 
 import os
@@ -30,45 +34,52 @@ NORTH = 2
 CONTROLLER = (XC, YC, ZC)
 INPUT_HATCH = (XC - 2, YC, ZC)
 INPUT_BUS = (XC + 2, YC, ZC)
-ROW = "WAA-AA-A-AA-AAW"
+# MTEDataCenter's shapes, top row first: W casing, S side wall (casing here), F raised floor, A rack, - air.
+RACKS = ["W" * 17, "S" + "-" * 15 + "S", "S" + "-" * 15 + "S"] + ["S-AA-AA-A-AA-AA-S"] * 3 + ["F" * 17, "W" * 17]
+AISLE = [row.replace("A", "-") for row in RACKS]
+END = ["W" * 17] * 8
+SLICES = 5
+LENGTH = SLICES + 4
+TOP = YC + 4  # The controller is in the fifth row, the middle rack row.
+SIDE_ROWS = range(TOP - 5, TOP)  # The rows with side wall blocks.
 STANDING_ON = (XC + 0.5, YC - 3, ZC - 3.5)
+
+
+def shape(z: int) -> list:
+    """The rows of the hall's layer `z` blocks behind the front wall."""
+    if z in (0, LENGTH - 1):
+        return END
+    return AISLE if z in (1, LENGTH - 2) else RACKS
+
+
+def west() -> int:
+    """The hall's west side wall.  A function, not a constant: build_showcase moves the hall."""
+    return XC - 8
 
 
 def build(client: HarnessClient):
     client.fill_area(55, YC - 5, 410, 85, YC - 5, 435, "minecraft:stone")
     client.fill_area(55, YC - 4, 410, 85, YC - 4, 435, "minecraft:stone")
-    x0 = XC - 7
-    for z in range(ZC, ZC + 7):
-        for y in range(YC - 3, YC + 4):
-            for i in range(15):
-                x = x0 + i
-                end = z in (ZC, ZC + 6)
-                row = YC + 3 - y  # 0 at the top
-                if end:
-                    client.set_block(x, y, z, CASING, 4)
-                elif row == 5:
-                    client.set_block(x, y, z, CASING, 5)
-                elif row in (0, 6) or i in (0, 14):
-                    client.set_block(x, y, z, CASING, 4)
-                elif row == 1:
-                    client.set_block(x, y, z, "minecraft:air")
-                elif ROW[i] == "A":
-                    client.set_block(x, y, z, "appliedbureaucratics:accelerator_rack")
-                else:
-                    client.set_block(x, y, z, "minecraft:air")
+    blocks = {"W": (CASING, 4), "S": (CASING, 4), "F": (CASING, 5), "A": ("appliedbureaucratics:accelerator_rack", 0),
+              "-": ("minecraft:air", 0)}
+    for dz in range(LENGTH):
+        for r, row in enumerate(shape(dz)):
+            for i, c in enumerate(row):
+                client.set_block(west() + i, TOP - r, ZC + dz, *blocks[c])
     client.set_gt_machine(*CONTROLLER, DATA_CENTER_ID, NORTH)
     client.set_gt_machine(XC - 1, YC, ZC, 11304, NORTH)
     client.set_gt_machine(XC + 1, YC, ZC, 90, NORTH)
     client.set_gt_machine(*INPUT_HATCH, 54, NORTH)
     client.set_gt_machine(*INPUT_BUS, 74, NORTH)
-    client.set_gt_machine(XC, YC + 3, ZC + 3, 91, 1)
+    client.set_gt_machine(XC, TOP, ZC + LENGTH // 2, 91, 1)
     # One card in every rack.
-    for z in range(ZC + 1, ZC + 6):
-        client.teleport(XC + 0.5, YC + 1, z + 0.5)
-        for y in range(YC - 1, YC + 2):
-            for i, c in enumerate(ROW):
+    for dz in range(2, 2 + SLICES):
+        client.teleport(XC + 0.5, YC + 2, ZC + dz + 0.5)
+        for r, row in enumerate(RACKS):
+            for i, c in enumerate(row):
                 if c == "A":
-                    client.set_container_slot(x0 + i, y, z, 0, "appliedbureaucratics:component", 1, damage=6)
+                    client.set_container_slot(west() + i, TOP - r, ZC + dz, 0, "appliedbureaucratics:component", 1,
+                                              damage=6)
     client.teleport(*STANDING_ON)
     # The ME network: a creative controller beside the front wall, touching the Data Center's controller.
     client.set_block(XC, YC, ZC - 1, "appliedenergistics2:tile.BlockCreativeEnergyController")
@@ -132,6 +143,34 @@ def check_training(client: HarnessClient, chat: Chat):
     print(f"[✓] 512 Work Logs: T = 0.5, planning at {planning(s)} steps/s")
 
 
+def check_walls(client: HarnessClient, chat: Chat):
+    print("[*] Walls")
+    east = west() + 16
+    # A door and windows in the east wall first, then the rest of it glass: 7 slices x 5 rows = 35, half of 70.
+    door = ((YC - 1, ZC + 1), (YC, ZC + 1))  # On the raised floor, in the front aisle.
+    client.set_block(east, YC - 1, ZC + 1, "minecraft:wooden_door", 0)
+    client.set_block(east, YC, ZC + 1, "minecraft:wooden_door", 8)
+    for z in range(ZC + 1, ZC + LENGTH - 1):
+        for y in SIDE_ROWS:
+            if (y, z) not in door:
+                client.set_block(east, y, z, "minecraft:glass")
+    s = wait(client, chat, lambda s: "side walls 35 other" in s)
+    print("    " + s)
+    assert "side walls 35 other" in s and planning(s) > 0, f"Expected the hall to work with half its side walls glass: {s}"
+    client.set_block(west(), YC, ZC + 4, "minecraft:glass")
+    s = wait(client, chat, lambda s: "incomplete" in s)
+    print("    " + s)
+    assert "incomplete" in s, f"Expected the hall to stop with more than half its side walls glass: {s}"
+    client.set_block(west(), YC, ZC + 4, CASING, 4)
+    # GregTech switches a multiblock off when its structure breaks: switched on again, as with a soft mallet.
+    s = wait(client, chat, lambda s: "side walls 35 other" in s)
+    if planning(s) <= 0:
+        client.enable_working(*CONTROLLER)
+    s = wait(client, chat, lambda s: "side walls 35 other" in s and planning(s) > 0)
+    assert "side walls 35 other" in s and planning(s) > 0, f"Expected the hall back at work: {s}"
+    print("[✓] Half the side walls a door and windows: the hall works; one block more and it stops")
+
+
 def main(port: int) -> bool:
     driver = InWorldTestDriver(tag=TAG, port=port)
 
@@ -141,6 +180,7 @@ def main(port: int) -> bool:
         check_coolant(client, chat)
         check_cooled(client, chat)
         check_training(client, chat)
+        check_walls(client, chat)
 
     return driver.run(build_fn=build, test_fn=test)
 

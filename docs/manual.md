@@ -123,8 +123,9 @@ CAPTCHA solver.
 
 ## The AI Data Center (LuV)
 
-*We are pleased to announce a reduction in headcount.*  A hall of Data Hall Casing 15 wide and 7 high, 7 to 31 long,
-with three rows of **Accelerator Racks** per slice over a Raised Floor.  Its Accelerator Cards are its synthetic FTE: no
+*We are pleased to announce a reduction in headcount.*  A hall of Data Hall Casing 17 wide and 8 high, 9 to 33 long,
+with three rows of **Accelerator Racks** per slice over a Raised Floor, and an aisle all round them inside the walls.
+Up to half of the side wall blocks may be anything: doors, windows.  Its Accelerator Cards are its synthetic FTE: no
 staff, no wages, no morale.  8 slots, 64 M of Filing.  It needs 1000 L/s of water (distilled counts double) or throttles,
 pollutes while busy (it needs a muffler), and must be **trained** on Work Logs from your offices: 25 % output untrained,
 100 % fully trained, drifting back to 60 % unless fed.  It sometimes re-verifies its plans; the plan is always right.

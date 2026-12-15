@@ -50,7 +50,7 @@ public final class ABConfig {
     public static int gigOpsPerEmerald = 512;
 
     // The Data Center.
-    public static int dataCenterMaxLength = 31;
+    public static int dataCenterMaxLength = 33;
     public static int dataCenterSlots = 8;
     public static long dataCenterFiling = 64L << 20;
     public static double dataCenterFtePerCard = 0.128;

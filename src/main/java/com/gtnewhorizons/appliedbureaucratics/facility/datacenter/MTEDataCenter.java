@@ -51,28 +51,44 @@ import gregtech.api.recipe.check.CheckRecipeResult;
 import gregtech.api.recipe.check.CheckRecipeResultRegistry;
 import gregtech.api.render.TextureFactory;
 import gregtech.api.structure.error.StructureError;
+import gregtech.api.structure.error.StructureErrors;
+import gregtech.api.structure.error.TranslatableText;
 import gregtech.api.util.MultiblockTooltipBuilder;
 import gregtech.common.pollution.Pollution;
 
 /*-
-Note [The Data Center] (generated)
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Note [The Data Center] (partially generated)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 The LuV facility (design document, section 6.4): "We are pleased to announce a reduction in headcount."  One hall,
-15 wide and 7 high, between two end walls, 7 to 31 long (ABConfig.dataCenterMaxLength); the controller is in the
-middle of the front end wall.  Each slice of the hall is
+17 wide and 8 high, between two end walls, 9 to 33 long (ABConfig.dataCenterMaxLength); the controller is in the
+middle of the front end wall, at the height of the middle rack.  Each slice of the hall is
 
-    W W W W W W W W W W W W W W W        W  Data Hall Casing, or a hatch
-    W . . . . . . . . . . . . . W        A  Accelerator Rack (TileAcceleratorRack, 4 card slots)
-    W A A . A A . A . A A . A A W        .  air: the aisles
-    W A A . A A . A . A A . A A W        F  Raised Floor Casing; coolant runs under it
-    W A A . A A . A . A A . A A W
-    F F F F F F F F F F F F F F F
-    W W W W W W W W W W W W W W W
+    W W W W W W W W W W W W W W W W W        W  Data Hall Casing, or a hatch
+    S . . . . . . . . . . . . . . . S        S  side wall: Data Hall Casing, a hatch, or anything (see below)
+    S . . . . . . . . . . . . . . . S        A  Accelerator Rack (TileAcceleratorRack, 4 card slots)
+    S . A A . A A . A . A A . A A . S        .  air: the aisles
+    S . A A . A A . A . A A . A A . S        F  Raised Floor Casing; coolant runs under it
+    S . A A . A A . A . A A . A A . S
+    F F F F F F F F F F F F F F F F F
+    W W W W W W W W W W W W W W W W W
 
-and MTEDataCenter checks slices one by one behind the front wall until it finds the back wall.  The rows are
-symmetric, so a hall reads the same whichever way it faces.
+with an aisle along each side wall and two blocks over the racks (mgomezch/AppliedBureaucratics#3).  Inside each end
+wall is one empty slice, the same but with no racks, so an aisle runs round the racks.  The FRONT piece is the front
+wall and its aisle slice, BACK the back aisle slice and the back wall, and SLICE a slice of racks: at least 5 of
+them, up to ABConfig.dataCenterMaxLength - 4.  The rows are symmetric, so a hall reads the same whichever way it
+faces.
 
-Capacity is synthetic FTE: ABConfig.dataCenterFtePerCard per Accelerator Card in its racks (about 400 FTE for a full 31
+Up to half of the side wall blocks (S, in the aisle slices too) may be anything at all, air included: doors and
+windows, as in a GregTech cleanroom, but not strict about what (mgomezch/AppliedBureaucratics#4).  sideWall counts
+them in sideOthers, and checkMachine fails a hall with more than SIDE_ROWS x 2 x slices / 2 of them.  The roof, the
+floor and the end walls stay casing.
+
+checkMachine reads the pieces one by one from the front, and after the fifth slice of racks tries BACK at each next
+slice before SLICE.  A BACK tried where there is another slice of racks fails, but not before it has counted some of
+its side wall blocks and added hatches from its roof, which the SLICE then counts and adds again: Mark records
+everything a check adds to, and a failed BACK is rolled back to it.
+
+Capacity is synthetic FTE: ABConfig.dataCenterFtePerCard per Accelerator Card in its racks (about 400 FTE for a full 33
 long hall), with no staff, wages or morale; it plans without a committee penalty.  8 job slots and 64 M of Filing a hall.
 
 Upkeep, each scaled by load (busy slots, or plans on the network):
@@ -96,12 +112,22 @@ public class MTEDataCenter extends MTEComputeFacility<MTEDataCenter> implements 
     private static final String BACK = "back";
     private static IStructureDefinition<MTEDataCenter> STRUCTURE;
 
-    private static final String END_ROW = "EEEEEEEEEEEEEEE";
-    private static final String[][] FRONT_SHAPE = {
-        { END_ROW, END_ROW, END_ROW, "EEEEEEE~EEEEEEE", END_ROW, END_ROW, END_ROW } };
-    private static final String[][] BACK_SHAPE = { { END_ROW, END_ROW, END_ROW, END_ROW, END_ROW, END_ROW, END_ROW } };
-    private static final String[][] SLICE_SHAPE = { { "WWWWWWWWWWWWWWW", "W-------------W", "WAA-AA-A-AA-AAW",
-        "WAA-AA-A-AA-AAW", "WAA-AA-A-AA-AAW", "FFFFFFFFFFFFFFF", "WWWWWWWWWWWWWWW" } };
+    private static final String END_ROW = "EEEEEEEEEEEEEEEEE";
+    private static final String[] END_WALL = { END_ROW, END_ROW, END_ROW, END_ROW, END_ROW, END_ROW, END_ROW, END_ROW };
+    private static final String[] FRONT_WALL = { END_ROW, END_ROW, END_ROW, END_ROW, "EEEEEEEE~EEEEEEEE", END_ROW,
+        END_ROW, END_ROW };
+    private static final String[] AISLE = { "WWWWWWWWWWWWWWWWW", "S---------------S", "S---------------S",
+        "S---------------S", "S---------------S", "S---------------S", "FFFFFFFFFFFFFFFFF", "WWWWWWWWWWWWWWWWW" };
+    private static final String[] RACKS = { "WWWWWWWWWWWWWWWWW", "S---------------S", "S---------------S",
+        "S-AA-AA-A-AA-AA-S", "S-AA-AA-A-AA-AA-S", "S-AA-AA-A-AA-AA-S", "FFFFFFFFFFFFFFFFF", "WWWWWWWWWWWWWWWWW" };
+    private static final String[][] FRONT_SHAPE = { FRONT_WALL, AISLE };
+    private static final String[][] SLICE_SHAPE = { RACKS };
+    private static final String[][] BACK_SHAPE = { AISLE, END_WALL };
+    /// Where the controller is in FRONT: the middle column, the middle rack row.
+    private static final int H_OFFSET = 8;
+    private static final int V_OFFSET = 4;
+    /// The rows of a slice with side wall blocks (S): between the roof and the floor.
+    private static final int SIDE_ROWS = 5;
 
     private static final long EU_FULL = 4 * 32768;
     private static final int WATER_PER_SECOND = 1000;
@@ -109,6 +135,8 @@ public class MTEDataCenter extends MTEComputeFacility<MTEDataCenter> implements 
 
     private final List<TileAcceleratorRack> racks = new ArrayList<>();
     private int length;
+    /// Side wall blocks that are not Data Hall Casing or a hatch. See Note [The Data Center].
+    private int sideOthers;
     private final Training training = new Training();
     private int cards;
     private double load;
@@ -142,7 +170,7 @@ public class MTEDataCenter extends MTEComputeFacility<MTEDataCenter> implements 
             .addInfo("Trained on Work Logs from the offices it replaces; the model drifts unless fed")
             .addInfo("Scheduled to be carbon neutral by a date.")
             .addSeparator()
-            .beginVariableStructureBlock(15, 15, 7, 7, 7, ABConfig.dataCenterMaxLength, false)
+            .beginVariableStructureBlock(17, 17, 8, 8, 9, ABConfig.dataCenterMaxLength, false)
             .addController("Front end wall, middle")
             .addCasingInfoMin("Data Hall Casing", 100, false)
             .addOtherStructurePart("Accelerator Rack", "The rack rows")
@@ -153,6 +181,7 @@ public class MTEDataCenter extends MTEComputeFacility<MTEDataCenter> implements 
             .addOutputHatch("Any Data Hall Casing: hot water", 1)
             .addInputBus("Any Data Hall Casing: Work Logs", 1)
             .addMufflerHatch("Roof", 1)
+            .addStructureInfo("Up to half the side wall blocks may be anything: doors, windows")
             .toolTipFinisher("Applied Bureaucratics");
         return tt;
     }
@@ -176,6 +205,13 @@ public class MTEDataCenter extends MTEComputeFacility<MTEDataCenter> implements 
             .buildAndChain(StructureUtility.ofBlock(ModBlocks.casing, casing.meta()));
     }
 
+    /// A side wall block: casing or a hatch, or anything else, counted. See Note [The Data Center].
+    private static IStructureElement<MTEDataCenter> sideWall() {
+        return StructureUtility.ofChain(
+            hallCasing(Casing.DATA_HALL),
+            StructureUtility.onElementPass(t -> t.sideOthers++, StructureUtility.ofHint(1)));
+    }
+
     @Override
     public IStructureDefinition<MTEDataCenter> getStructureDefinition() {
         if (STRUCTURE == null) {
@@ -185,6 +221,7 @@ public class MTEDataCenter extends MTEComputeFacility<MTEDataCenter> implements 
                 .addShape(BACK, BACK_SHAPE)
                 .addElement('E', hallCasing(Casing.DATA_HALL))
                 .addElement('W', hallCasing(Casing.DATA_HALL))
+                .addElement('S', sideWall())
                 .addElement('F', StructureUtility.ofBlock(ModBlocks.casing, Casing.RAISED_FLOOR.meta()))
                 .addElement(
                     'A',
@@ -216,24 +253,42 @@ public class MTEDataCenter extends MTEComputeFacility<MTEDataCenter> implements 
         this.mMufflerHatches.clear();
         this.racks.clear();
         this.length = 0;
-        if (!this.checkPiece(FRONT, 7, 3, 0, errors)) {
+        this.sideOthers = 0;
+        if (!this.checkPiece(FRONT, H_OFFSET, V_OFFSET, 0, errors)) {
             return;
         }
-        // Slices behind the front wall until the back wall, at least 5 of them.
-        final int maxSlices = Math.max(5, ABConfig.dataCenterMaxLength - 2);
-        int slice = 1;
+        // Slices of racks behind the front aisle until the back aisle, at least 5 of them.
+        final int maxSlices = maxRackSlices();
+        int slices = 0;
         final List<StructureError> ignored = new ArrayList<>();
-        while (slice <= maxSlices && !(slice > 5 && this.checkPiece(BACK, 7, 3, -slice, ignored))) {
-            ignored.clear();
-            if (!this.checkPiece(SLICE, 7, 3, -slice, errors)) {
+        while (true) {
+            if (slices >= 5) {
+                final Mark mark = this.mark();
+                if (this.checkPiece(BACK, H_OFFSET, V_OFFSET, -(slices + 2), ignored)) {
+                    break;
+                }
+                ignored.clear();
+                this.rollBack(mark);
+            }
+            if (slices == maxSlices) {
+                this.checkPiece(BACK, H_OFFSET, V_OFFSET, -(slices + 2), errors);
                 return;
             }
-            slice++;
+            if (!this.checkPiece(SLICE, H_OFFSET, V_OFFSET, -(slices + 2), errors)) {
+                return;
+            }
+            slices++;
         }
-        if (slice > maxSlices && !this.checkPiece(BACK, 7, 3, -slice, errors)) {
+        this.length = slices + 4;
+        final int sideWalls = SIDE_ROWS * 2 * (slices + 2);
+        if (this.sideOthers * 2 > sideWalls) {
+            errors.add(
+                StructureErrors.of(
+                    "appliedbureaucratics.structure_error.side_walls",
+                    TranslatableText.literal(this.sideOthers),
+                    TranslatableText.literal(sideWalls / 2)));
             return;
         }
-        this.length = slice + 1;
         this.checkHasEnergyHatch(errors);
         this.checkOneMaintenanceHatch(errors);
         this.checkHasInputHatch(errors);
@@ -246,6 +301,52 @@ public class MTEDataCenter extends MTEComputeFacility<MTEDataCenter> implements 
         }
     }
 
+    private static int maxRackSlices() {
+        return Math.max(5, ABConfig.dataCenterMaxLength - 4);
+    }
+
+    /// How many slices of racks a blueprint of `stack` builds: 5, and one more for each item past the first.
+    private static int rackSlices(final ItemStack stack) {
+        return Math.max(5, Math.min(maxRackSlices(), stack.stackSize + 4));
+    }
+
+    /// How far checkMachine had got: the size of everything a piece's check adds to.
+    private record Mark(int energy, int inputBusses, int outputBusses, int inputHatches, int outputHatches,
+        int maintenance, int mufflers, int racks, int sideOthers) {}
+
+    private Mark mark() {
+        return new Mark(
+            this.mEnergyHatches.size(),
+            this.mInputBusses.size(),
+            this.mOutputBusses.size(),
+            this.mInputHatches.size(),
+            this.mOutputHatches.size(),
+            this.mMaintenanceHatches.size(),
+            this.mMufflerHatches.size(),
+            this.racks.size(),
+            this.sideOthers);
+    }
+
+    /// Undoes what the checks since `mark` added. See Note [The Data Center].
+    private void rollBack(final Mark mark) {
+        truncate(this.mEnergyHatches, mark.energy());
+        truncate(this.mInputBusses, mark.inputBusses());
+        truncate(this.mOutputBusses, mark.outputBusses());
+        truncate(this.mInputHatches, mark.inputHatches());
+        truncate(this.mOutputHatches, mark.outputHatches());
+        truncate(this.mMaintenanceHatches, mark.maintenance());
+        truncate(this.mMufflerHatches, mark.mufflers());
+        truncate(this.racks, mark.racks());
+        this.sideOthers = mark.sideOthers();
+    }
+
+    private static void truncate(final List<?> list, final int size) {
+        if (list.size() > size) {
+            list.subList(size, list.size())
+                .clear();
+        }
+    }
+
     @Override
     public boolean checkMachine(final IGregTechTileEntity tile, final ItemStack stack) {
         return this.checkMachine_TT(tile);
@@ -253,12 +354,12 @@ public class MTEDataCenter extends MTEComputeFacility<MTEDataCenter> implements 
 
     @Override
     public void construct(final ItemStack stack, final boolean hintsOnly) {
-        final int slices = Math.max(5, Math.min(ABConfig.dataCenterMaxLength - 2, stack.stackSize + 4));
-        this.buildPiece(FRONT, stack, hintsOnly, 7, 3, 0);
-        for (int i = 1; i <= slices; i++) {
-            this.buildPiece(SLICE, stack, hintsOnly, 7, 3, -i);
+        final int slices = rackSlices(stack);
+        this.buildPiece(FRONT, stack, hintsOnly, H_OFFSET, V_OFFSET, 0);
+        for (int i = 0; i < slices; i++) {
+            this.buildPiece(SLICE, stack, hintsOnly, H_OFFSET, V_OFFSET, -(i + 2));
         }
-        this.buildPiece(BACK, stack, hintsOnly, 7, 3, -slices - 1);
+        this.buildPiece(BACK, stack, hintsOnly, H_OFFSET, V_OFFSET, -(slices + 2));
     }
 
     @Override
@@ -266,18 +367,18 @@ public class MTEDataCenter extends MTEComputeFacility<MTEDataCenter> implements 
         if (this.mMachine) {
             return -1;
         }
-        final int slices = Math.max(5, Math.min(ABConfig.dataCenterMaxLength - 2, stack.stackSize + 4));
-        int built = this.survivialBuildPiece(FRONT, stack, 7, 3, 0, budget, env, false, true);
+        final int slices = rackSlices(stack);
+        int built = this.survivialBuildPiece(FRONT, stack, H_OFFSET, V_OFFSET, 0, budget, env, false, true);
         if (built >= 0) {
             return built;
         }
-        for (int i = 1; i <= slices; i++) {
-            built = this.survivialBuildPiece(SLICE, stack, 7, 3, -i, budget, env, false, true);
+        for (int i = 0; i < slices; i++) {
+            built = this.survivialBuildPiece(SLICE, stack, H_OFFSET, V_OFFSET, -(i + 2), budget, env, false, true);
             if (built >= 0) {
                 return built;
             }
         }
-        return this.survivialBuildPiece(BACK, stack, 7, 3, -slices - 1, budget, env, false, true);
+        return this.survivialBuildPiece(BACK, stack, H_OFFSET, V_OFFSET, -(slices + 2), budget, env, false, true);
     }
 
     @Override
@@ -440,10 +541,12 @@ public class MTEDataCenter extends MTEComputeFacility<MTEDataCenter> implements 
         lines.add(
             String.format(
                 Locale.ROOT,
-                "  datacenter: length %d, %d racks, %d cards, training %.3f, cooled %s, load %.1f, weights %s",
+                "  datacenter: length %d, %d racks, %d cards, side walls %d other, training %.3f, cooled %s, load %.1f, "
+                    + "weights %s",
                 this.length,
                 this.racks.size(),
                 this.cards,
+                this.sideOthers,
                 this.training.get(),
                 this.cooled ? "yes" : "no",
                 this.load,
