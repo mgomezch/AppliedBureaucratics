@@ -251,14 +251,16 @@ def check_keyboards(client: HarnessClient, chat: Chat):
     print("[*] Keyboards")
     for x in SCREENS_X:
         client.set_block(x, Y, KEYBOARD_Z, "minecraft:air")
-    s = wait_status(client, chat, lambda s: s.get("workers") == 0)
+    # The office survey counts the workers at once; the status line follows within a second.
+    s = wait_status(client, chat, lambda s: s.get("workers") == 0 and "no keyboard" in (s["head"] or ""))
     print(f"    {s}")
     assert s.get("workers") == 0, f"Expected no workers without keyboards, got {s}"
     assert "no keyboard" in s["head"], f"Expected the Mainframe to blame the keyboards, got {s}"
     add_keyboards(client, by_hand=False)
     client.teleport(*STANDING_ON)
-    s = wait_status(client, chat, lambda s: s.get("workers") == len(SCREENS_X))
+    s = wait_status(client, chat, lambda s: s.get("workers") == len(SCREENS_X) and "Working." in (s["head"] or ""))
     assert s.get("workers") == len(SCREENS_X), f"Expected all five back at work, got {s}"
+    assert "Working." in s["head"], f"Expected the Mainframe back at work, got {s}"
     print("[✓] Without keyboards nobody counts, and the Mainframe says so; with them back, all five do")
 
 
