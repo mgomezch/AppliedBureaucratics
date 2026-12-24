@@ -19,6 +19,7 @@ public enum Affinity {
             case DISPATCH -> department == Department.DISPATCH ? settings.affinityBonus : 1;
             case EITHER -> settings.eitherAffinityBonus;
             case NONE -> 1;
+            default -> throw new IllegalStateException("Unexpected affinity: " + this);
         };
     }
 

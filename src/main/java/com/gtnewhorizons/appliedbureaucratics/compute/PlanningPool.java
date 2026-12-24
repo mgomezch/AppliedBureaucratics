@@ -156,9 +156,10 @@ public final class PlanningPool<J> {
         final Plan plan = this.plans.remove(job);
         if (plan != null && completed && plan.request.standingKey() != null) {
             this.recent.remove(plan.request.standingKey());
-            this.recent.addLast(plan.request.standingKey());
+            // Deque-only methods: See Note [The jar must load on Java 17]
+            this.recent.offerLast(plan.request.standingKey());
             while (this.recent.size() > ComputeSettings.get().standingOrderMemory) {
-                this.recent.removeFirst();
+                this.recent.pollFirst();
             }
         }
     }

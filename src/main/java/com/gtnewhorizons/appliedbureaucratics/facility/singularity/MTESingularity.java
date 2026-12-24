@@ -18,7 +18,9 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ChatComponentTranslation;
+import net.minecraft.util.IChatComponent;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
@@ -594,10 +596,11 @@ public class MTESingularity extends MTEComputeFacility<MTESingularity> implement
     }
 
     @Override
-    public String[] getInfoData() {
-        final List<String> lines = new ArrayList<>(java.util.Arrays.asList(super.getInfoData()));
-        lines.addAll(this.statusLines());
-        return lines.toArray(new String[0]);
+    public void getInfoData(final List<IChatComponent> info) {
+        super.getInfoData(info);
+        for (final String line : this.statusLines()) {
+            info.add(new ChatComponentText(line));
+        }
     }
 
     @Override

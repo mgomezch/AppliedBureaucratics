@@ -28,7 +28,7 @@ It is not part of the GTNH project.  The code was written by an AI coding agent 
 Publish the AE2-NH fork to your local Maven repository, then build this mod:
 
 ```bash
-cd ../Applied-Energistics-2-NH && VERSION=1.0.14-compute ./gradlew publishToMavenLocal
+cd ../Applied-Energistics-2-NH && VERSION=1.0.32-compute ./gradlew publishToMavenLocal
 cd ../AppliedBureaucratics && ./gradlew build
 ```
 

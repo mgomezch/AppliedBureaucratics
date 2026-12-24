@@ -230,6 +230,7 @@ public class MTEBreakRoom extends MTEBasicTank {
             case COFFEE_MACHINE -> 0;
             case SNACK_MACHINE -> BreakRoomKind.SNACK_PLAIN
                 + BreakRoomKind.PER_SANDWICH * Math.min(BreakRoomKind.SANDWICH_KINDS, this.sandwichKinds());
+            default -> throw new IllegalStateException("Unexpected break room kind: " + this.kind);
         };
     }
 
@@ -284,6 +285,7 @@ public class MTEBreakRoom extends MTEBasicTank {
             }
             case COFFEE_MACHINE -> this.find(ItemList.COFFEE_BEANS) >= 0 ? Status.OPEN : Status.NO_BEANS;
             case SNACK_MACHINE -> this.find(ItemList.SANDWICHES) >= 0 ? Status.OPEN : Status.NO_SANDWICHES;
+            default -> throw new IllegalStateException("Unexpected break room kind: " + this.kind);
         };
     }
 
@@ -323,6 +325,7 @@ public class MTEBreakRoom extends MTEBasicTank {
             }
             case COFFEE_MACHINE -> this.brew(worker);
             case SNACK_MACHINE -> this.sellSandwich();
+            default -> throw new IllegalStateException("Unexpected break room kind: " + this.kind);
         };
         if (served) {
             this.served++;

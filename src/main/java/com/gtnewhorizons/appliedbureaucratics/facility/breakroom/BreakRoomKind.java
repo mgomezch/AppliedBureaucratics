@@ -70,6 +70,7 @@ public enum BreakRoomKind {
                 || ItemList.COCOA_POWDER.matches(stack)
                 || ItemList.SOY_MILK.matches(stack);
             case SNACK_MACHINE -> ItemList.SANDWICHES.matches(stack);
+            default -> throw new IllegalStateException("Unexpected break room kind: " + this);
         };
     }
 
@@ -78,6 +79,7 @@ public enum BreakRoomKind {
             case WATER_COOLER -> active ? ABTextures.WATER_COOLER_ACTIVE : ABTextures.WATER_COOLER;
             case COFFEE_MACHINE -> active ? ABTextures.COFFEE_MACHINE_ACTIVE : ABTextures.COFFEE_MACHINE;
             case SNACK_MACHINE -> active ? ABTextures.VENDING_FRONT_ON : ABTextures.VENDING_FRONT_OFF;
+            default -> throw new IllegalStateException("Unexpected break room kind: " + this);
         };
     }
 }

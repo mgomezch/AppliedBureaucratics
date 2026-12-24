@@ -18,6 +18,8 @@ import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ChatComponentText;
+import net.minecraft.util.IChatComponent;
 import net.minecraft.util.StatCollector;
 import net.minecraftforge.common.util.ForgeDirection;
 
@@ -457,10 +459,11 @@ public class MTEInternet extends MTEComputeFacility<MTEInternet> implements ISur
     }
 
     @Override
-    public String[] getInfoData() {
-        final List<String> lines = new ArrayList<>(java.util.Arrays.asList(super.getInfoData()));
-        lines.addAll(this.statusLines());
-        return lines.toArray(new String[0]);
+    public void getInfoData(final List<IChatComponent> info) {
+        super.getInfoData(info);
+        for (final String line : this.statusLines()) {
+            info.add(new ChatComponentText(line));
+        }
     }
 
     @Override
